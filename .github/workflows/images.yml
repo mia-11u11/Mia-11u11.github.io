@@ -1,0 +1,34 @@
+name: Roadbook Images
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/images.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Tesla Images
+        run: |
+          docker pull tesla/fleet-telemetry@sha256:2e0204e2b56c1c739185d0638db824bc9f8661f367c05701a15e418afd9eb93b
+          docker pull tesla/vehicle-command@sha256:7cf13d00fe21c1967ffd12b87a9e66e645d4578ea0313b8b43bde07b82523d66
+
+          docker tag tesla/fleet-telemetry@sha256:2e0204e2b56c1c739185d0638db824bc9f8661f367c05701a15e418afd9eb93b tesla/fleet-telemetry:v0.10.2
+          docker tag tesla/vehicle-command@sha256:7cf13d00fe21c1967ffd12b87a9e66e645d4578ea0313b8b43bde07b82523d66 tesla/vehicle-command:0.4.1
+
+      - name: Package Images
+        run: |
+          docker save tesla/fleet-telemetry:v0.10.2 tesla/vehicle-command:0.4.1 | gzip > roadbook.tar.gz
+          sha256sum roadbook.tar.gz
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          path: roadbook.tar.gz
+          archive: false
+          retention-days: 1
